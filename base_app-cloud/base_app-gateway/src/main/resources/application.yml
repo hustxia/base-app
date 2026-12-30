@@ -1,0 +1,46 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: base_app-gateway
+  cloud:
+    gateway:
+      routes:
+        # 坑库8：/health 显式路由（前端连通性检测）
+        - id: health
+          uri: http://localhost:8201
+          predicates: [ "Path=/health" ]
+        # 静态素材（前端 /img 代理）： microservices 下必须显式路由，否则整页占位图（坑库《微服务拆分》）
+        - id: static-img
+          uri: http://localhost:8201
+          predicates: [ "Path=/img/**,/uploads/**" ]
+        # 坑库3：多个前缀写【一条】Path 逗号分隔；写成多条是 AND 恒假
+        - id: base-app-identity
+          uri: http://localhost:8201
+          predicates: [ "Path=/id_org/**,/id_permission/**,/id_position/**,/id_role/**,/id_role_data_scope/**,/id_role_permission/**,/id_session/**,/id_user/**,/id_user_org/**,/id_user_position/**,/id_user_profile/**,/id_user_role/**,/sysUser/**,/sysRole/**,/sysMenu/**,/loginLog/**,/system/**,/auth/**,/flow/**" ]
+        - id: base-app-config
+          uri: http://localhost:8202
+          predicates: [ "Path=/cfg_config/**,/cfg_config_group/**,/cfg_dict_item/**,/cfg_dict_type/**,/cfg_file/**,/cfg_storage_config/**" ]
+        - id: base-app-audit
+          uri: http://localhost:8203
+          predicates: [ "Path=/aud_exception_log/**,/aud_login_log/**,/aud_operation_log/**,/aud_scheduled_task/**" ]
+        # /inner 精确路由（Feign 用直连 url 绕过网关，这里给走网关的内部调用用）
+        - id: inner-config
+          uri: http://localhost:8202
+          predicates: [ "Path=/inner/config/**" ]
+        - id: inner-audit
+          uri: http://localhost:8203
+          predicates: [ "Path=/inner/audit/**" ]
+        # 坑库4：/inner/** 兜底路由，保证请求进入过滤器链（InnerAuthGlobalFilter 返回 403 而非 404）
+        - id: inner-fallback
+          uri: http://localhost:8201
+          predicates: [ "Path=/inner/**" ]
+
+app:
+  internal:
+    token: ${INTERNAL_TOKEN:baseapp-internal}
+
+logging:
+  level:
+    com.base_app: info

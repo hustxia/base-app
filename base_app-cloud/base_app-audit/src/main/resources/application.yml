@@ -1,0 +1,67 @@
+server:
+  port: 8203
+
+spring:
+  application:
+    name: base-app-audit
+  datasource:
+    # 坑库10：单库逻辑拆分，三个服务都连 base_app 库（不拆库）
+    url: ${DB_URL:jdbc:mysql://localhost:3306/base_app?useUnicode=true&characterEncoding=UTF-8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:root}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  type-aliases-package: com.base_app.entity
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      id-type: assign_id
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+# 坑库9：如后续引入 Redis 但本机未起，关掉可选依赖指示器，避免 /health 被拖成 DOWN
+management:
+  health:
+    redis:
+      enabled: false
+
+app:
+  internal:
+    token: ${INTERNAL_TOKEN:baseapp-internal}
+  ip-region:
+    enabled: true
+    offline: true
+    api: http://ip-api.com/json/{ip}?lang=zh-CN
+    timeout-ms: 3000
+
+auth:
+  session-hours: 24
+  login-rate-limit:
+    enabled: true
+    window-seconds: 60
+    max-failures: 5
+    lock-seconds: 300
+  kick-enabled: true
+  password-policy:
+    min-length: 6
+    require-letter-and-digit: false
+    pattern: ""
+
+feign:
+  identity:
+    url: http://localhost:8201
+  config:
+    url: http://localhost:8202
+logging:
+  level:
+    com.base_app: info
